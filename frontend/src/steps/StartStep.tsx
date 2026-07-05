@@ -109,9 +109,30 @@ export function StartStep({ onStarted }: { onStarted: (s: WizardState) => void }
                   </Table.Td>
                   <Table.Td>{p.generated_at ?? '未作成'}</Table.Td>
                   <Table.Td>
-                    <Button variant="light" size="xs" onClick={() => resume(p)}>
-                      続きから
-                    </Button>
+                    <Group gap="xs">
+                      <Button variant="light" size="xs" onClick={() => resume(p)}>
+                        続きから
+                      </Button>
+                      <Button
+                        variant="subtle"
+                        size="xs"
+                        loading={busy}
+                        onClick={async () => {
+                          setBusy(true);
+                          try {
+                            const copied = await fetch(`/api/plans/${p.id}/copy`, { method: 'POST' }).then(
+                              (r) => r.json(),
+                            );
+                            const facility = facilities.find((f) => f.id === copied.facility_id);
+                            if (facility) onStarted({ facility, plan: copied });
+                          } finally {
+                            setBusy(false);
+                          }
+                        }}
+                      >
+                        翌年度へコピー
+                      </Button>
+                    </Group>
                   </Table.Td>
                 </Table.Tr>
               ))}

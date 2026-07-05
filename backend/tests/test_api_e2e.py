@@ -189,6 +189,34 @@ def test_full_route_kubun2(client):
     assert wages[0]["base_year_total"] == 4_000_000
 
 
+def test_copy_plan(client):
+    res = client.post("/api/facilities", json={"name": "コピー元保育園", "capacity": 50})
+    facility_id = res.json()["id"]
+    res = client.post("/api/plans", json={
+        "facility_id": facility_id, "fiscal_year": 2026,
+        "apply_kubun3": True, "trained_fukushunin": 3,
+    })
+    plan_id = res.json()["id"]
+    client.put(f"/api/plans/{plan_id}/staff", json=[
+        {"name": "職員A", "job_title": "保育士", "is_fulltime": True, "hire_ym": "2020-04", "prior_experience_months": 0},
+    ])
+    client.put(f"/api/plans/{plan_id}/children", json=[
+        {"site": "main", "age_group": "3歳", "time_category": "標準", "month": 4, "count": 20, "is_actual": False},
+    ])
+
+    res = client.post(f"/api/plans/{plan_id}/copy")
+    assert res.status_code == 200, res.text
+    copied = res.json()
+    assert copied["fiscal_year"] == 2027
+    assert copied["trained_fukushunin"] == 3
+    assert copied["application_date"] is None
+    # 職員は引き継ぎ、児童数はクリア
+    staff = client.get(f"/api/plans/{copied['id']}/staff").json()
+    assert [s["name"] for s in staff] == ["職員A"]
+    children = client.get(f"/api/plans/{copied['id']}/children").json()
+    assert children == []
+
+
 def test_validation_catches_missing_data(client):
     res = client.post("/api/facilities", json={"name": "", "capacity": 0})
     facility_id = res.json()["id"]

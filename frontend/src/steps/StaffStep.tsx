@@ -36,6 +36,25 @@ const emptyStaff = (): Staff => ({
   qualification_ym: '',
 });
 
+// CSV: 氏名,職種,常勤(1/0),採用年月(YYYY-MM),他施設経験月数,資格取得年月
+function parseStaffCsv(text: string): Staff[] {
+  const lines = text.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
+  return lines.slice(1).map((line) => {
+    const [name = '', job = '保育士', fulltime = '1', hire = '', prior = '0', qual = ''] = line
+      .split(',')
+      .map((s) => s.trim().replace(/^"|"$/g, ''));
+    return {
+      ...emptyStaff(),
+      name,
+      job_title: job || '保育士',
+      is_fulltime: fulltime !== '0' && fulltime !== '非常勤',
+      hire_ym: hire,
+      prior_experience_months: Number(prior) || 0,
+      qualification_ym: qual,
+    };
+  }).filter((s) => s.name !== '');
+}
+
 // 経験年数プレビュー（バックエンドと同じ6月ルール）
 function experiencePreview(staffList: Staff[], fiscalYear: number): { count: number; years: number } {
   const base = { y: fiscalYear, m: 4 };
@@ -220,6 +239,29 @@ export function StaffStep({ state, guard, onNext, onBack }: Props) {
         <Button variant="light" size="xs" onClick={() => setRows((rs) => [...rs, emptyStaff()])}>
           ＋ 職員を追加
         </Button>
+        <Button variant="light" size="xs" component="label">
+          CSVから読み込む
+          <input
+            type="file"
+            accept=".csv"
+            hidden
+            onChange={(e) => {
+              const file = e.currentTarget.files?.[0];
+              if (!file) return;
+              const reader = new FileReader();
+              reader.onload = () => {
+                const text = String(reader.result ?? '');
+                const imported = parseStaffCsv(text);
+                if (imported.length > 0) setRows(imported);
+              };
+              reader.readAsText(file);
+              e.currentTarget.value = '';
+            }}
+          />
+        </Button>
+        <Text size="xs" c="dimmed">
+          CSV形式: 氏名, 職種, 常勤(1/0), 採用年月(YYYY-MM), 他施設経験月数, 資格取得年月 ・ 1行目はヘッダとして無視されます
+        </Text>
       </Group>
 
       {preview.count > 0 && (

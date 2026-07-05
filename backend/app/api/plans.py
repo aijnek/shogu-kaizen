@@ -43,6 +43,27 @@ def update_plan(plan_id: int, data: ApplicationPlanBase, session: Session = Depe
     return plan
 
 
+@router.post("/{plan_id}/copy")
+def copy_plan(plan_id: int, session: Session = Depends(get_session)) -> ApplicationPlan:
+    """翌年度のプランを作成（職員名簿・設定を引き継ぎ、児童数見込・賃金明細はクリア）。"""
+    src = session.get(ApplicationPlan, plan_id)
+    if src is None:
+        raise HTTPException(404, "申請プランが見つかりません")
+    data = src.model_dump(exclude={"id", "generated_at", "application_date", "status"})
+    data["fiscal_year"] = src.fiscal_year + 1
+    new_plan = ApplicationPlan(**data)
+    session.add(new_plan)
+    session.commit()
+    session.refresh(new_plan)
+
+    for s in session.exec(select(Staff).where(Staff.plan_id == plan_id)).all():
+        copied = Staff(**s.model_dump(exclude={"id", "plan_id"}), plan_id=new_plan.id)
+        session.add(copied)
+    session.commit()
+    session.refresh(new_plan)
+    return new_plan
+
+
 # ---- 職員名簿 ----
 
 @router.get("/{plan_id}/staff")
