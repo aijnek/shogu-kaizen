@@ -3,10 +3,9 @@ from datetime import date
 from sqlmodel import Field, SQLModel
 
 
-class ApplicationPlan(SQLModel, table=True):
-    """申請プラン（施設×年度の下書き単位）。"""
+class ApplicationPlanBase(SQLModel):
+    """申請プランの入出力スキーマ（APIボディ用。日付等の型変換を行う）。"""
 
-    id: int | None = Field(default=None, primary_key=True)
     facility_id: int = Field(foreign_key="facility.id")
     fiscal_year: int  # 年度（西暦。2026 = 令和8年度）
     status: str = "draft"  # draft / final
@@ -37,8 +36,18 @@ class ApplicationPlan(SQLModel, table=True):
     man3_taiou: bool = False  # 満3歳児対応（3歳児配置改善と併用時、満3歳児/6）
     kaizen_1yo: bool = False  # 1歳児配置改善（1歳児のみ 6→5）
 
-    # 区分3 実人数（研修修了して発令済みの職員数。空なら算定値を採用）
-    actual_fukushunin_count: int | None = None  # 副主任保育士等
-    actual_leader_count: int | None = None  # 職務分野別リーダー等
+    # 休日保育加算の年間延べ利用子ども数（加算率cの区分決定に使用）
+    holiday_children_annual: int = 0
+
+    # 区分3 研修修了者数（様式3の1）
+    trained_fukushunin: int = 0  # ⅰ 副主任保育士等（人数A）
+    trained_leader: int = 0  # ⅱ 職務分野別リーダー等（人数B）
+    trained_encho: int = 0  # ⅲ 園長・主任保育士等（人数A）
 
     generated_at: date | None = None  # 最終Excel生成日
+
+
+class ApplicationPlan(ApplicationPlanBase, table=True):
+    """申請プラン（施設×年度の下書き単位）。"""
+
+    id: int | None = Field(default=None, primary_key=True)

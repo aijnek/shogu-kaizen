@@ -3,6 +3,7 @@ from sqlmodel import Session, select
 
 from app.db import get_session
 from app.models import ApplicationPlan, ChildrenEstimate, Staff
+from app.models.application import ApplicationPlanBase
 
 router = APIRouter(prefix="/api/plans", tags=["plans"])
 
@@ -13,8 +14,8 @@ def list_plans(session: Session = Depends(get_session)) -> list[ApplicationPlan]
 
 
 @router.post("")
-def create_plan(plan: ApplicationPlan, session: Session = Depends(get_session)) -> ApplicationPlan:
-    plan.id = None
+def create_plan(data: ApplicationPlanBase, session: Session = Depends(get_session)) -> ApplicationPlan:
+    plan = ApplicationPlan(**data.model_dump())
     session.add(plan)
     session.commit()
     session.refresh(plan)
@@ -30,11 +31,11 @@ def get_plan(plan_id: int, session: Session = Depends(get_session)) -> Applicati
 
 
 @router.put("/{plan_id}")
-def update_plan(plan_id: int, data: ApplicationPlan, session: Session = Depends(get_session)) -> ApplicationPlan:
+def update_plan(plan_id: int, data: ApplicationPlanBase, session: Session = Depends(get_session)) -> ApplicationPlan:
     plan = session.get(ApplicationPlan, plan_id)
     if plan is None:
         raise HTTPException(404, "申請プランが見つかりません")
-    for key, value in data.model_dump(exclude={"id"}).items():
+    for key, value in data.model_dump().items():
         setattr(plan, key, value)
     session.add(plan)
     session.commit()
