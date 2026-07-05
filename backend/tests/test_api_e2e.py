@@ -109,6 +109,86 @@ def test_full_flow(client):
     assert ws5["T11"].value == 3_310_000
 
 
+def test_full_route_kubun2(client):
+    """新規申請（様式4群）のE2E: 賃金明細・配分を含む。"""
+    res = client.post("/api/facilities", json={
+        "name": "ひまわり保育園", "municipality": "川崎市", "prefecture": "神奈川県",
+        "region_category": "16/100地域", "operator_name": "社会福祉法人ひまわり会",
+        "representative": "理事長　田中一郎", "capacity": 60,
+    })
+    facility_id = res.json()["id"]
+    res = client.post("/api/plans", json={
+        "facility_id": facility_id, "fiscal_year": 2026,
+        "apply_kubun2": True, "apply_kubun3": False,
+        "prev_kubun2_applied": False, "prev_kubun3_applied": False,
+        "welfare_increase_kubun2": 150_000,
+    })
+    plan_id = res.json()["id"]
+
+    res = client.put(f"/api/plans/{plan_id}/staff", json=[
+        {"name": "田中花子", "job_title": "保育士", "qualification": "保育士資格", "is_fulltime": True, "fte": 1.0, "hire_ym": "2018-04", "prior_experience_months": 0},
+        {"name": "山本次郎", "job_title": "調理員", "qualification": "その他", "is_fulltime": False, "fte": 0.6, "hire_ym": "2021-10", "prior_experience_months": 12},
+    ])
+    staff_ids = [s["id"] for s in res.json()]
+
+    estimates = []
+    for age, count in (("4歳以上", 20), ("3歳", 15), ("1歳", 12), ("0歳", 6)):
+        for month in [4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3]:
+            estimates.append({"site": "main", "age_group": age, "time_category": "標準", "month": month, "count": count, "is_actual": False})
+    client.put(f"/api/plans/{plan_id}/children", json=estimates)
+
+    # 賃金明細
+    res = client.put(f"/api/plans/{plan_id}/wages", json=[
+        {"staff_id": staff_ids[0], "improve": True, "base_year_total": 4_000_000, "current_year_total": 4_500_000,
+         "improve_base": 200_000, "improve_allowance": 100_000, "improve_bonus": 50_000, "regular_raise": 40_000},
+        {"staff_id": staff_ids[1], "improve": True, "base_year_total": 1_500_000, "current_year_total": 1_600_000,
+         "improve_base": 60_000, "improve_allowance": 0, "improve_bonus": 30_000},
+    ])
+    assert res.status_code == 200, res.text
+
+    # 配分
+    res = client.put(f"/api/plans/{plan_id}/transfers", json=[
+        {"prefecture": "神奈川県", "municipality": "横浜市", "facility_name": "さくら保育園", "contribution_amount": 300_000, "receipt_amount": 0},
+    ])
+    assert res.status_code == 200, res.text
+
+    # 計算: wage_checksが返る
+    calc = client.get(f"/api/plans/{plan_id}/calculation").json()
+    assert "wage_checks" in calc
+    names = [c["name"] for c in calc["wage_checks"]]
+    assert any("1/2" in n for n in names)
+    half = next(c for c in calc["wage_checks"] if "1/2" in c["name"])
+    assert half["ok"]  # 360,000/440,000 >= 1/2
+
+    forms = calc["forms"]
+    assert any("様式4 " in f or f.startswith("様式4 ") for f in forms)
+    assert any("別添1" in f for f in forms)
+    assert any("別添2" in f for f in forms)
+
+    # 出力: 様式4群が書き込まれている
+    res = client.post(f"/api/plans/{plan_id}/export")
+    assert res.status_code == 200, res.text
+    wb = load_workbook(io.BytesIO(res.content))
+    ws4 = wb["【様式４】賃金改善計画書(まとめ)"]
+    assert ws4["N12"].value == calc["kubun2"]["total"]
+    assert ws4["N15"].value == 150_000
+    wsa1 = wb["【様式４別添１】賃金改善明細書（職員別） "]
+    assert wsa1["B11"].value == "田中花子"
+    assert wsa1["K11"].value == 4_000_000
+    assert wsa1["I12"].value == "非常勤"
+    wsa2 = wb["【様式４別添２】一覧表"]
+    assert wsa2["D9"].value == "さくら保育園"
+    assert wsa2["E9"].value == 300_000
+
+    # 職員名簿を再保存しても賃金明細が氏名一致で引き継がれる
+    res = client.put(f"/api/plans/{plan_id}/staff", json=[
+        {"name": "田中花子", "job_title": "保育士", "qualification": "保育士資格", "is_fulltime": True, "fte": 1.0, "hire_ym": "2018-04", "prior_experience_months": 6},
+    ])
+    wages = client.get(f"/api/plans/{plan_id}/wages").json()
+    assert len(wages) == 1
+    assert wages[0]["base_year_total"] == 4_000_000
+
+
 def test_validation_catches_missing_data(client):
     res = client.post("/api/facilities", json={"name": "", "capacity": 0})
     facility_id = res.json()["id"]

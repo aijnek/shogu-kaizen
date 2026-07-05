@@ -94,10 +94,17 @@ def generate_workbook(ctx: ExportContext) -> tuple[Workbook, ComputedResults]:
         write_form2(wb, ctx)
     if ctx.apply_kubun3:
         write_form3(wb, ctx, results)
-    # 様式5: 前年度に区分2/3の適用を受けている場合の簡素化ルート
-    if ctx.prev_kubun2_applied or ctx.prev_kubun3_applied:
+    if ctx.simplified_route:
+        # 前年度に区分2/3の適用を受けている場合は誓約書（様式5）で簡素化
         write_form5(wb, ctx, results)
-    # 様式4群（区分2フル申請）はP5で実装
+    elif ctx.apply_kubun2 or ctx.apply_kubun3:
+        # 新規申請: 賃金改善計画書（様式4+別添1、配分がある場合は別添2）
+        from app.excel.form4 import write_form4, write_form4_a1, write_form4_a2
+
+        write_form4(wb, ctx, results)
+        write_form4_a1(wb, ctx)
+        if ctx.transfers:
+            write_form4_a2(wb, ctx)
 
     verify_formulas_intact(wb, before)
     return wb, results

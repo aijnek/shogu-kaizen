@@ -28,7 +28,9 @@ const JOB_OPTIONS = ['保育士', '保育教諭', '看護師', '栄養士', '調
 const emptyStaff = (): Staff => ({
   name: '',
   job_title: '保育士',
+  qualification: '保育士資格',
   is_fulltime: true,
+  fte: 1.0,
   hire_ym: '',
   prior_experience_months: 0,
   qualification_ym: '',

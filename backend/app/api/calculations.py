@@ -98,7 +98,66 @@ def get_calculation(plan_id: int, session: Session = Depends(get_session)) -> di
             ],
         }
 
+    # 賃金改善要件チェック（区分2フル申請ルートのみ。様式4の○×判定の事前計算）
+    if not ctx.simplified_route and (ctx.apply_kubun2 or ctx.apply_kubun3) and ctx.wage_rows:
+        result["wage_checks"] = _wage_checks(ctx, result)
+
     return result
+
+
+def _wage_checks(ctx, result: dict) -> list[dict]:
+    from app.engine.wage_check import (
+        check_base_year_level,
+        check_half_base_salary,
+        check_kubun2_total,
+        check_kubun3_total,
+    )
+
+    rows = ctx.wage_rows
+    improve_k2 = sum(w.improve_base + w.improve_allowance + w.improve_bonus for w in rows)
+    improve_k3 = sum(w.kubun3_amount for w in rows)
+    checks = []
+    if ctx.apply_kubun2 and "kubun2" in result:
+        checks.append(
+            check_kubun2_total(improve_k2, ctx.welfare_increase_kubun2, result["kubun2"]["total"])
+        )
+    if ctx.apply_kubun3 and "kubun3" in result:
+        checks.append(
+            check_kubun3_total(improve_k3, ctx.welfare_increase_kubun3, result["kubun3"]["total"])
+        )
+    base_and_monthly = sum(w.improve_base + w.improve_allowance for w in rows) + improve_k3
+    checks.append(check_half_base_salary(base_and_monthly, improve_k2 + improve_k3))
+
+    # 様式4別添1の AD41 ≧ Q41 に相当
+    current_adjusted = (
+        sum(w.current_year_total for w in rows)
+        - improve_k2
+        - improve_k3
+        - sum(w.regular_raise for w in rows)
+        - ctx.current_jinkenhi_kaitei
+        - sum(w.current_prev_remainder for w in rows)
+    )
+    base_adjusted = (
+        sum(w.base_year_total for w in rows)
+        - (ctx.base_year_kaizen_total - ctx.base_year_kaizen_welfare)
+        - ctx.base_year_own_improvement
+        - sum(w.base_prev_remainder for w in rows)
+        + sum(w.base_next_year_payment for w in rows)
+    )
+    checks.append(check_base_year_level(current_adjusted, base_adjusted))
+
+    return [
+        {
+            "name": c.name,
+            "ok": c.ok,
+            "left_label": c.left_label,
+            "left_value": c.left_value,
+            "right_label": c.right_label,
+            "right_value": c.right_value,
+            "message": c.message,
+        }
+        for c in checks
+    ]
 
 
 @router.get("/{plan_id}/validate")
@@ -115,10 +174,13 @@ def _forms_to_generate(ctx) -> list[str]:
         forms.append("様式2 キャリアパス要件届出書")
     if ctx.apply_kubun3:
         forms.append("様式3 加算算定対象人数等認定申請書")
-    if ctx.prev_kubun2_applied or ctx.prev_kubun3_applied:
+    if ctx.simplified_route:
         forms.append("様式5 賃金改善の誓約書")
-    if ctx.apply_kubun2 and not (ctx.prev_kubun2_applied or ctx.prev_kubun3_applied):
-        forms.append("様式4 賃金改善計画書（現在未対応・今後対応予定）")
+    elif ctx.apply_kubun2 or ctx.apply_kubun3:
+        forms.append("様式4 賃金改善計画書")
+        forms.append("様式4別添1 賃金改善明細書（職員別）")
+        if ctx.transfers:
+            forms.append("様式4別添2 拠出・受入一覧表")
     return forms
 
 

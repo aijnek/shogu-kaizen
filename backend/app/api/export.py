@@ -24,9 +24,8 @@ def export_plan(plan_id: int, session: Session = Depends(get_session)) -> Respon
         raise HTTPException(404, "申請プランが見つかりません")
 
     issues = validate_plan(session, plan)
-    blocking = [i for i in issues if i["field"] != "kubun2_route"]
-    if blocking:
-        raise HTTPException(422, {"message": "入力に不備があります", "issues": blocking})
+    if issues:
+        raise HTTPException(422, {"message": "入力に不備があります", "issues": issues})
 
     try:
         ctx = build_context(session, plan)

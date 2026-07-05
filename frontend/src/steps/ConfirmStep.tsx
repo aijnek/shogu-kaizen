@@ -91,6 +91,34 @@ export function ConfirmStep({ state, guard, onBack }: Props) {
         </Alert>
       ))}
 
+      {calc.wage_checks && (
+        <Card withBorder padding="lg">
+          <Title order={5} mb="sm">
+            賃金改善の要件チェック
+          </Title>
+          <Stack gap="xs">
+            {calc.wage_checks.map((c, i) => (
+              <Alert key={i} color={c.ok ? 'teal' : 'red'} variant="light" p="xs">
+                <Group gap="xs">
+                  <Text fw={700}>{c.ok ? '○' : '×'}</Text>
+                  <Text size="sm" fw={600}>
+                    {c.name}
+                  </Text>
+                  <Text size="xs" c="dimmed">
+                    {c.left_label}: {yen(c.left_value)} ／ {c.right_label}: {yen(c.right_value)}
+                  </Text>
+                </Group>
+                {!c.ok && (
+                  <Text size="sm" mt={4}>
+                    {c.message}
+                  </Text>
+                )}
+              </Alert>
+            ))}
+          </Stack>
+        </Card>
+      )}
+
       <Card withBorder padding="lg">
         <Title order={4} mb="md">
           計算結果の確認

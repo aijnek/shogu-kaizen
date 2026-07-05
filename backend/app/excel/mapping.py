@@ -134,6 +134,70 @@ FORM3 = {
     # ⑥人数A/B（AA99/AA100）は数式なので書き込まない
 }
 
+# ---- 様式4 賃金改善計画書（まとめ） ----
+FORM4 = {
+    "title": "B2",
+    "kubun2_amount": "N12",  # ①区分2加算見込額
+    "kubun3_amount": "W12",  # ①区分3加算見込額
+    "welfare_kubun2": "N15",  # 事業主負担増加見込総額（区分2）
+    "welfare_kubun3": "W15",  # 同（区分3）
+    "own_improvement_description": "J33",
+    "own_improvement_basis": "J34",
+    "transfer_out": "N38",  # ①他施設・事業所への拠出見込額（合計）
+    "transfer_in": "N39",  # ②他施設・事業所からの受入見込額（合計）
+}
+
+# ---- 様式4別添1 賃金改善明細書（職員別） ----
+FORM4_A1 = {
+    "facility_name": "AF1",  # AE1「施設・事業所名」の右（AF1:AG3結合）
+    "staff_first_row": 11,
+    "staff_last_row": 40,
+    "staff_cols": {
+        "name": "B",  # 職員名（B:D結合）
+        "improve": "E",  # ○/×
+        "job": "F",
+        "qualification": "G",  # ドロップダウン: 保育士資格/幼稚園教諭免許/看護師資格/栄養士資格/その他
+        "experience_years": "H",
+        "employment": "I",  # 常勤/非常勤
+        "fte": "J",  # 常勤換算値
+        "base_year_total": "K",  # ①
+        "base_prev_remainder": "O",  # ⑤
+        "base_next_year_payment": "P",  # ⑥
+        "current_year_total": "S",  # ⑧
+        "improve_base": "U",  # ⑨a
+        "improve_allowance": "V",  # ⑨b
+        "improve_bonus": "W",  # ⑨c
+        "kubun3_amount": "X",  # ⑩
+        "kubun3_title": "Y",
+        "kubun3_items": "Z",
+        "regular_raise": "AA",  # ⑪
+        "current_prev_remainder": "AC",  # ⑬
+        "note": "AE",
+    },
+    # 施設単位の入力（合計行41）
+    "base_year_kaizen_total": "L41",  # ②
+    "base_year_kaizen_welfare": "M41",  # ③
+    "base_year_own_improvement": "N41",  # ④
+    "base_year_jinkenhi_kaitei": "R41",  # ⑦の内訳
+    "current_jinkenhi_kaitei": "AB41",  # ⑫
+    "qualification_options": ["保育士資格", "幼稚園教諭免許", "看護師資格", "栄養士資格", "その他"],
+}
+
+# ---- 様式4別添2 拠出見込額・受入見込額一覧表 ----
+FORM4_A2 = {
+    "facility_name": "E2",
+    "first_row": 9,  # 8行目は記入例
+    "last_row": 17,
+    "cols": {
+        "number": "A",
+        "prefecture": "B",
+        "municipality": "C",
+        "facility_name": "D",
+        "contribution": "E",  # 拠出額
+        "receipt": "F",  # 受入額
+    },
+}
+
 # ---- 様式5 賃金改善の誓約書 ----
 FORM5 = {
     "title": "A2",

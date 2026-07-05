@@ -8,9 +8,17 @@ from sqlmodel import Session, select
 from app.engine.amounts import ChildrenAverages
 from app.engine.children_estimate import MONTHS_ORDER, average_children
 from app.engine.experience import months_between
+from app.engine.rounding import years_with_6month_rule
 from app.engine.types import ChildrenCounts, StaffingFlags
-from app.excel.context import ExportContext, StaffRow
-from app.models import ApplicationPlan, ChildrenEstimate, Facility, Staff
+from app.excel.context import ExportContext, StaffRow, TransferRow, WageRow
+from app.models import (
+    ApplicationPlan,
+    ChildrenEstimate,
+    Facility,
+    OtherFacilityTransfer,
+    Staff,
+    StaffWage,
+)
 
 
 class PlanNotReady(Exception):
@@ -49,6 +57,56 @@ def build_context(session: Session, plan: ApplicationPlan) -> ExportContext:
                 qualification_ym=s.qualification_ym,
             )
         )
+
+    # 区分2フル申請用: 全職員（非常勤含む）の賃金明細
+    wage_rows = []
+    if not (plan.prev_kubun2_applied or plan.prev_kubun3_applied):
+        wages = {
+            w.staff_id: w
+            for w in session.exec(
+                select(StaffWage).join(Staff, Staff.id == StaffWage.staff_id).where(Staff.plan_id == plan.id)
+            ).all()
+        }
+        for s in staff:
+            w = wages.get(s.id) or StaffWage(staff_id=s.id or 0)
+            own = months_between(s.hire_ym, base)
+            wage_rows.append(
+                WageRow(
+                    name=s.name,
+                    job=s.job_title,
+                    qualification=s.qualification,
+                    experience_years=years_with_6month_rule(own + s.prior_experience_months, 1),
+                    is_fulltime=s.is_fulltime,
+                    fte=s.fte,
+                    improve=w.improve,
+                    base_year_total=w.base_year_total,
+                    base_prev_remainder=w.base_prev_remainder,
+                    base_next_year_payment=w.base_next_year_payment,
+                    current_year_total=w.current_year_total,
+                    improve_base=w.improve_base,
+                    improve_allowance=w.improve_allowance,
+                    improve_bonus=w.improve_bonus,
+                    kubun3_amount=w.kubun3_amount,
+                    kubun3_title=w.kubun3_title,
+                    kubun3_items=w.kubun3_items,
+                    regular_raise=w.regular_raise,
+                    current_prev_remainder=w.current_prev_remainder,
+                    note=w.note,
+                )
+            )
+
+    transfers = [
+        TransferRow(
+            prefecture=t.prefecture,
+            municipality=t.municipality,
+            facility_name=t.facility_name,
+            contribution=t.contribution_amount,
+            receipt=t.receipt_amount,
+        )
+        for t in session.exec(
+            select(OtherFacilityTransfer).where(OtherFacilityTransfer.plan_id == plan.id)
+        ).all()
+    ]
 
     flags = StaffingFlags(
         kaizen_4yo=plan.kaizen_4yo,
@@ -91,6 +149,18 @@ def build_context(session: Session, plan: ApplicationPlan) -> ExportContext:
         trained_fukushunin=plan.trained_fukushunin,
         trained_leader=plan.trained_leader,
         trained_encho=plan.trained_encho,
+        prefecture=facility.prefecture,
+        wage_rows=wage_rows,
+        base_year_kaizen_total=plan.base_year_kaizen_total,
+        base_year_kaizen_welfare=plan.base_year_kaizen_welfare,
+        base_year_own_improvement=plan.base_year_own_improvement,
+        base_year_jinkenhi_kaitei=plan.base_year_jinkenhi_kaitei,
+        current_jinkenhi_kaitei=plan.current_jinkenhi_kaitei,
+        welfare_increase_kubun2=plan.welfare_increase_kubun2,
+        welfare_increase_kubun3=plan.welfare_increase_kubun3,
+        own_improvement_description=plan.own_improvement_description,
+        own_improvement_basis=plan.own_improvement_basis,
+        transfers=transfers,
     )
 
 

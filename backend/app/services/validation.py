@@ -4,7 +4,7 @@ import re
 
 from sqlmodel import Session, select
 
-from app.models import ApplicationPlan, ChildrenEstimate, Facility, Staff
+from app.models import ApplicationPlan, ChildrenEstimate, Facility, Staff, StaffWage
 
 YM_PATTERN = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
@@ -63,11 +63,20 @@ def validate_plan(session: Session, plan: ApplicationPlan) -> list[dict]:
     if plan.has_holiday_addition and plan.holiday_children_annual <= 0:
         add(6, "holiday_children_annual", "休日保育加算を適用する場合は年間延べ利用子ども数を入力してください")
 
-    if plan.apply_kubun2 and not (plan.prev_kubun2_applied or plan.prev_kubun3_applied):
-        add(
-            3,
-            "kubun2_route",
-            "新規申請（様式4 賃金改善計画書）は現在対応中です。前年度に区分2・3の適用を受けている場合は「はい」を選択すると誓約書（様式5）で申請できます",
+    # 区分2フル申請（様式4群）の場合は賃金明細が必要
+    if (plan.apply_kubun2 or plan.apply_kubun3) and not (
+        plan.prev_kubun2_applied or plan.prev_kubun3_applied
+    ):
+        wages = list(
+            session.exec(
+                select(StaffWage).join(Staff, Staff.id == StaffWage.staff_id).where(Staff.plan_id == plan.id)
+            ).all()
         )
+        if not wages:
+            add(7, "wages", "賃金改善計画（職員別の賃金明細）を入力してください（新規申請では様式4別添1が必要です）")
+        else:
+            filled = [w for w in wages if w.base_year_total > 0 or w.current_year_total > 0]
+            if not filled:
+                add(7, "wages", "職員の基準年度・当年度の賃金額を入力してください")
 
     return issues

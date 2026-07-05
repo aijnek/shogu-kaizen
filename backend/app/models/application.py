@@ -44,6 +44,20 @@ class ApplicationPlanBase(SQLModel):
     trained_leader: int = 0  # ⅱ 職務分野別リーダー等（人数B）
     trained_encho: int = 0  # ⅲ 園長・主任保育士等（人数A）
 
+    # ---- 区分2フル申請（様式4群）用 ----
+    # 基準年度の施設全体の値（様式4別添1の合計行 L41/M41/N41/R41）
+    base_year_kaizen_total: int = 0  # ②: 基準年度の処遇改善等加算の加算額
+    base_year_kaizen_welfare: int = 0  # ③: ②に係る法定福利費分
+    base_year_own_improvement: int = 0  # ④: 施設独自の改善額
+    base_year_jinkenhi_kaitei: int = 0  # ⑦内訳: 基準年度の公定価格における人件費の改定部分
+    current_jinkenhi_kaitei: int = 0  # ⑫: 基準翌年度から加算当年度までの人件費改定部分
+    # 事業主負担増加見込総額（様式4 N15/W15）
+    welfare_increase_kubun2: int = 0
+    welfare_increase_kubun3: int = 0
+    # 施設独自の賃金改善（様式4 (3)）
+    own_improvement_description: str = ""
+    own_improvement_basis: str = ""
+
     generated_at: date | None = None  # 最終Excel生成日
 
 

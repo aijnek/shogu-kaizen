@@ -42,7 +42,55 @@ export interface ApplicationPlan {
   trained_fukushunin: number;
   trained_leader: number;
   trained_encho: number;
+  base_year_kaizen_total: number;
+  base_year_kaizen_welfare: number;
+  base_year_own_improvement: number;
+  base_year_jinkenhi_kaitei: number;
+  current_jinkenhi_kaitei: number;
+  welfare_increase_kubun2: number;
+  welfare_increase_kubun3: number;
+  own_improvement_description: string;
+  own_improvement_basis: string;
   generated_at?: string | null;
+}
+
+export interface StaffWage {
+  id?: number;
+  staff_id: number;
+  improve: boolean;
+  base_year_total: number;
+  base_prev_remainder: number;
+  base_next_year_payment: number;
+  current_year_total: number;
+  improve_base: number;
+  improve_allowance: number;
+  improve_bonus: number;
+  kubun3_amount: number;
+  kubun3_title: string;
+  kubun3_items: string;
+  regular_raise: number;
+  current_prev_remainder: number;
+  note: string;
+}
+
+export interface Transfer {
+  id?: number;
+  plan_id?: number;
+  prefecture: string;
+  municipality: string;
+  facility_name: string;
+  contribution_amount: number;
+  receipt_amount: number;
+}
+
+export interface WageCheck {
+  name: string;
+  ok: boolean;
+  left_label: string;
+  left_value: number;
+  right_label: string;
+  right_value: number;
+  message: string;
 }
 
 export interface Staff {
@@ -50,7 +98,9 @@ export interface Staff {
   plan_id?: number;
   name: string;
   job_title: string;
+  qualification: string;
   is_fulltime: boolean;
+  fte: number;
   hire_ym: string;
   prior_experience_months: number;
   qualification_ym: string;
@@ -110,4 +160,5 @@ export interface Calculation {
       amount: number;
     }[];
   };
+  wage_checks?: WageCheck[];
 }

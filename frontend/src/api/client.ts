@@ -4,6 +4,8 @@ import type {
   ChildrenEstimate,
   Facility,
   Staff,
+  StaffWage,
+  Transfer,
   ValidationIssue,
 } from './types';
 
@@ -59,6 +61,17 @@ export const api = {
     request<ChildrenEstimate[]>(`/api/plans/${planId}/children`, {
       method: 'PUT',
       body: JSON.stringify(estimates),
+    }),
+
+  // 賃金明細・配分（区分2フル申請）
+  listWages: (planId: number) => request<StaffWage[]>(`/api/plans/${planId}/wages`),
+  saveWages: (planId: number, wages: StaffWage[]) =>
+    request<StaffWage[]>(`/api/plans/${planId}/wages`, { method: 'PUT', body: JSON.stringify(wages) }),
+  listTransfers: (planId: number) => request<Transfer[]>(`/api/plans/${planId}/transfers`),
+  saveTransfers: (planId: number, transfers: Transfer[]) =>
+    request<Transfer[]>(`/api/plans/${planId}/transfers`, {
+      method: 'PUT',
+      body: JSON.stringify(transfers),
     }),
 
   // 計算・検証
