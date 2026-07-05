@@ -1,0 +1,44 @@
+from datetime import date
+
+from sqlmodel import Field, SQLModel
+
+
+class ApplicationPlan(SQLModel, table=True):
+    """申請プラン（施設×年度の下書き単位）。"""
+
+    id: int | None = Field(default=None, primary_key=True)
+    facility_id: int = Field(foreign_key="facility.id")
+    fiscal_year: int  # 年度（西暦。2026 = 令和8年度）
+    status: str = "draft"  # draft / final
+    application_date: date | None = None  # 申請日
+
+    # 申請区分の選択
+    career_path_ok: bool = False  # キャリアパス要件への適合（様式1 C17「適/否」）
+    apply_kubun2: bool = True  # 区分2を申請するか
+    apply_kubun3: bool = False  # 区分3を申請するか
+    prev_kubun2_applied: bool = False  # 前年度に区分2の適用を受けた（様式5簡素化ルート）
+    prev_kubun3_applied: bool = False  # 前年度に区分3の適用を受けた
+
+    # 賃金改善実施期間
+    improvement_start_month: int = 4  # 開始月（4=4月）
+    improvement_months: int = 12  # 月数（開始月〜翌3月）
+
+    # 基礎職員数に影響する各種加算の適用状況（区分3）
+    has_standard_time: bool = True  # 保育標準時間認定の子どもがいる（+1.4）
+    has_chief_addition: bool = False  # 主任保育士専任加算（+1.0）
+    has_clerical_addition: bool = False  # 事務職員雇上費加算（+0.3）
+    has_holiday_addition: bool = False  # 休日保育加算（+0.5）
+    has_nutrition_a: bool = False  # 栄養管理加算A: 配置（+0.6）
+    team_childcare_persons: float = 0.0  # チーム保育推進加算の加配人数（0=なし）
+
+    # 配置改善加算（基礎職員数の除数に影響）
+    kaizen_4yo: bool = False  # 4歳以上児配置改善（30→25）
+    kaizen_3yo: bool = False  # 3歳児配置改善（20→15）
+    man3_taiou: bool = False  # 満3歳児対応（3歳児配置改善と併用時、満3歳児/6）
+    kaizen_1yo: bool = False  # 1歳児配置改善（1歳児のみ 6→5）
+
+    # 区分3 実人数（研修修了して発令済みの職員数。空なら算定値を採用）
+    actual_fukushunin_count: int | None = None  # 副主任保育士等
+    actual_leader_count: int | None = None  # 職務分野別リーダー等
+
+    generated_at: date | None = None  # 最終Excel生成日

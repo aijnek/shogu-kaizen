@@ -1,0 +1,22 @@
+[project]
+name = "shogu-kaizen-backend"
+version = "0.1.0"
+description = "保育所 処遇改善等加算 申請支援システム バックエンド"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.139.0",
+    "openpyxl>=3.1.5",
+    "pydantic-settings>=2.14.2",
+    "sqlmodel>=0.0.39",
+    "uvicorn[standard]>=0.50.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.1.1",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

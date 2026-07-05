@@ -1,0 +1,16 @@
+# data (ユーザーデータ・生成物)
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Node
+node_modules/
+frontend/dist/
+backend/app/static/
+
+# OS
+.DS_Store
