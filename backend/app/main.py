@@ -1,5 +1,6 @@
 import threading
 import webbrowser
+from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI
@@ -9,7 +10,14 @@ from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.db import init_db
 
-app = FastAPI(title="保育所 処遇改善等加算 申請支援システム")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="保育所 処遇改善等加算 申請支援システム", lifespan=lifespan)
 
 # 開発時（Vite dev server からのアクセス）用
 app.add_middleware(
@@ -18,11 +26,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-@app.on_event("startup")
-def _startup() -> None:
-    init_db()
 
 
 @app.get("/api/health")
