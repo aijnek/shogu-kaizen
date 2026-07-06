@@ -242,7 +242,7 @@ export function ConfirmStep({ state, guard, onBack }: Props) {
         </Title>
         <Group gap="xs" mb="md">
           {calc.forms.map((f) => (
-            <Badge key={f} variant="light" size="lg" color={f.includes('未対応') ? 'gray' : 'teal'}>
+            <Badge key={f} variant="light" size="lg" color="teal">
               {f}
             </Badge>
           ))}
