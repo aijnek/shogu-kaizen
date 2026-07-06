@@ -46,8 +46,7 @@ export function StartStep({ onStarted }: { onStarted: (s: WizardState) => void }
   const startNew = async () => {
     setBusy(true);
     try {
-      const facility =
-        facilities.length > 0 ? facilities[0] : await api.createFacility(emptyFacility);
+      const facility = await api.createFacility(emptyFacility);
       const plan = await api.createPlan({
         facility_id: facility.id!,
         fiscal_year: CURRENT_FISCAL_YEAR,
